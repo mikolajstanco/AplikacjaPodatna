@@ -1,0 +1,384 @@
+\documentclass[aspectratio=169,xcolor=dvipsnames]{beamer}
+\usetheme{Simple} % Jesli motyw "Simple" nie jest zainstalowany: zamien na \usetheme{default}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\graphicspath{{figures/}}
+
+\definecolor{CyberBlue}{HTML}{2464AD}
+\definecolor{CyberNavy}{HTML}{173D70}
+\definecolor{CyberPale}{HTML}{E8F2FC}
+\definecolor{CyberText}{HTML}{292525}
+\definecolor{CyberRed}{HTML}{B3261E}
+\definecolor{CyberGreen}{HTML}{1A7F4B}
+
+% Nadpisanie barw motywu Simple
+\setbeamercolor{normal text}{fg=CyberText,bg=white}
+\setbeamercolor{structure}{fg=CyberBlue}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=white}
+\setbeamercolor{frametitle}{fg=CyberNavy,bg=white}
+\setbeamercolor{section in toc}{fg=CyberNavy}
+\setbeamercolor{item}{fg=CyberBlue}
+\setbeamercolor{subitem}{fg=CyberBlue}
+\setbeamercolor{enumerate item}{fg=CyberBlue}
+\setbeamercolor{alerted text}{fg=CyberBlue}
+\setbeamercolor{block title}{fg=white,bg=CyberNavy}
+\setbeamercolor{block body}{fg=CyberText,bg=CyberPale}
+\setbeamercolor{block title alerted}{fg=white,bg=CyberBlue}
+\setbeamercolor{block body alerted}{fg=CyberText,bg=CyberPale}
+\setbeamercolor{block title example}{fg=white,bg=CyberNavy}
+\setbeamercolor{block body example}{fg=CyberText,bg=CyberPale}
+\setbeamercolor{palette primary}{fg=white,bg=CyberBlue}
+\setbeamercolor{palette secondary}{fg=white,bg=CyberNavy}
+\setbeamercolor{palette tertiary}{fg=white,bg=CyberNavy}
+\setbeamercolor{footline}{fg=CyberNavy,bg=white}
+\setbeamercolor{navigation symbols}{fg=CyberBlue}
+\hypersetup{colorlinks=true,urlcolor=CyberBlue,linkcolor=CyberNavy,citecolor=CyberBlue}
+
+% --- Styl listingow kodu (obsluga polskich znakow przez literate) ---
+\lstdefinestyle{kod}{
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{CyberNavy}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{CyberBlue},
+    numberstyle=\tiny\color{gray},
+    breaklines=true,
+    showstringspaces=false,
+    columns=fullflexible,
+    frame=single,
+    rulecolor=\color{CyberBlue!30},
+    backgroundcolor=\color{CyberPale},
+    aboveskip=4pt, belowskip=2pt,
+    literate=%
+      {ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1 {ń}{{\'n}}1
+      {ó}{{\'o}}1 {ś}{{\'s}}1 {ż}{{\.z}}1 {ź}{{\'z}}1
+      {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L{}}}1 {Ń}{{\'N}}1
+      {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ż}{{\.Z}}1 {Ź}{{\'Z}}1
+}
+\lstdefinestyle{php}{style=kod,language=PHP}
+\lstset{style=kod}
+
+% Etykiety "jak jest / jak powinno byc"
+\newcommand{\badtag}{\textcolor{CyberRed}{\textbf{Jak jest (podatne)}}}
+\newcommand{\goodtag}{\textcolor{CyberGreen}{\textbf{Jak powinno być (ochrona)}}}
+
+\title[Ochrona]{Cyberbezpieczeństwo}
+\subtitle{Moduł 2: Ochrona --- podatności aplikacji webowych i obrona przed nimi}
+\author[Mikołaj Stańco, Michał Kosiec, Samuel Dyński]{Mikołaj Stańco, Michał Kosiec, Samuel Dyński}
+\institute[PŚ]{Wydział Matematyki Stosowanej\\Politechnika Śląska}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+\begin{frame}{Plan prezentacji}
+    \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Wprowadzenie}
+
+\begin{frame}{Cel i zakres prac}
+    \begin{block}{Problem}
+        Jak chronić aplikację webową przed najczęstszymi atakami z listy OWASP:
+        \textbf{SQL Injection}, \textbf{XSS} i \textbf{wgraniem pliku prowadzącym do RCE}?
+    \end{block}
+    \begin{itemize}
+        \item Zbudowaliśmy \textbf{celowo podatną} aplikację (tablica/forum: logowanie, rejestracja, wpisy, upload).
+        \item Przeprowadziliśmy kontrolowane ataki i zebraliśmy \textbf{dowody} (zrzuty, wyniki testów).
+        \item Wdrożyliśmy \textbf{mechanizmy ochronne} i porównaliśmy wariant \emph{podatny} z \emph{zabezpieczonym} (test przed/po).
+        \item Środowisko w pełni \textbf{lokalne i izolowane} (Docker) --- bez skanowania cudzych usług.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Pojęcia i chroniony zasób}
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{Podstawowe pojęcia}
+        \begin{itemize}
+            \item \textbf{Zagrożenie} --- atak (np. SQLi).
+            \item \textbf{Podatność} --- błąd umożliwiający atak.
+            \item \textbf{Ryzyko} --- skutek $\times$ prawdopodobieństwo.
+            \item \textbf{Zabezpieczenie} --- mechanizm redukujący ryzyko.
+        \end{itemize}
+        \column{0.5\textwidth}
+        \textbf{Co chronimy}
+        \begin{itemize}
+            \item Aplikację webową (serwer).
+            \item Bazę danych i \textbf{dane użytkowników} (loginy, hasła).
+            \item Integralność serwera (wykonanie kodu).
+        \end{itemize}
+    \end{columns}
+    \vspace{0.3cm}
+    \begin{alertblock}{Zasada bezpieczeństwa}
+        Wszystkie testy wykonano wyłącznie na własnym, odizolowanym laboratorium.
+    \end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Charakterystyka rozwiązania ochronnego}
+
+\begin{frame}{Wybór mechanizmu ochronnego --- porównanie}
+    \small
+    \begin{table}
+        \centering
+        \begin{tabular}{p{3.2cm}p{4cm}p{4cm}}
+            \toprule
+            \textbf{Rozwiązanie} & \textbf{Zalety} & \textbf{Ograniczenia} \\
+            \midrule
+            Bezpieczne kodowanie (parametryzacja, kodowanie wyjścia, walidacja) & Usuwa \textbf{przyczynę}, bez dodatkowych kosztów & Wymaga dyscypliny w całym kodzie \\
+            WAF (ModSecurity, Cloudflare) & Szybka warstwa, bez zmian w kodzie & Można obejść; nie usuwa przyczyny \\
+            Framework z ochroną domyślną (Laravel, Symfony) & Bezpieczne domyślnie & Koszt migracji istniejącej aplikacji \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \begin{exampleblock}{Wybór}
+        Podstawą jest \textbf{bezpieczne kodowanie} (naprawia źródło błędu), a \textbf{WAF} traktujemy jako dodatkową warstwę --- zgodnie z zasadą \textbf{obrony warstwowej}.
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Architektura środowiska testowego}
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{Składniki (Docker Compose)}
+        \begin{enumerate}
+            \item \texttt{web}: Apache + \textbf{PHP 8.2.36}.
+            \item \texttt{db}: \textbf{MariaDB 11} (tabele \texttt{users}, \texttt{posts}).
+            \item Aplikacja ,,Tablica'': logowanie, rejestracja, wpisy, załączniki.
+        \end{enumerate}
+        \column{0.5\textwidth}
+        \textbf{Plan weryfikacji}
+        \begin{itemize}
+            \item Wariant \textcolor{CyberRed}{podatny} --- atak się udaje.
+            \item Wariant \textcolor{CyberGreen}{zabezpieczony} --- atak zablokowany.
+            \item Skrypt \texttt{test.sh} --- powtarzalne, automatyczne testy.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Praca laboratoryjna i wyniki}
+
+\begin{frame}{Metodyka eksperymentu}
+    \begin{enumerate}
+        \item Uruchomienie odizolowanego środowiska (\texttt{docker compose up}).
+        \item Dla każdej podatności: wykonanie ataku na wariancie \textcolor{CyberRed}{podatnym} i zapis dowodu.
+        \item Wdrożenie zabezpieczenia i powtórzenie ataku na wariancie \textcolor{CyberGreen}{zabezpieczonym}.
+        \item Automatyczna weryfikacja (\texttt{test.sh}) i interpretacja wyników.
+    \end{enumerate}
+\end{frame}
+
+% ---------- SQL INJECTION ----------
+\begin{frame}[fragile]{SQL Injection --- \badtag}
+Kod logowania wstawia dane użytkownika wprost do zapytania:
+\begin{lstlisting}[style=php]
+$sql = "SELECT username FROM users
+        WHERE username = '$username' AND password = '$password'";
+$res = $mysqli->query($sql);   // wejscie uzytkownika w tresci zapytania
+\end{lstlisting}
+Przykładowe ładunki w polu \texttt{username}:
+\begin{lstlisting}[style=kod]
+admin' --                               # obejscie logowania
+' OR '1'='1                             # zawsze prawda -> wszyscy uzytkownicy
+x' UNION SELECT password FROM users #   # wyciek wszystkich hasel
+\end{lstlisting}
+\textbf{Wynik:} logowanie bez hasła oraz wyciek haseł (\texttt{admin123}, \texttt{Jamniki15}, \dots).
+\end{frame}
+
+\begin{frame}[fragile]{SQL Injection --- \goodtag}
+Zapytanie \textbf{parametryzowane} (prepared statement) + hasła jako \textbf{hash}:
+\begin{lstlisting}[style=php]
+$stmt = $mysqli->prepare(
+    "SELECT id, username, password FROM users WHERE username = ?");
+$stmt->bind_param("s", $username);     // dane ida osobnym kanalem
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
+
+if ($row && password_verify($password, $row["password"])) {
+    $_SESSION["user"] = $row["username"];   // hasla: password_hash()
+}
+\end{lstlisting}
+\begin{itemize}
+    \item Dane nie są częścią kodu SQL --- ładunek staje się zwykłym tekstem.
+    \item Nawet po wycieku rekordu hasło jest hashem (\texttt{password\_hash}/\texttt{password\_verify}).
+\end{itemize}
+\end{frame}
+
+% ---------- XSS ----------
+\begin{frame}[fragile]{XSS (trwały) --- \badtag}
+Treść wpisu jest zapisywana bezpiecznie, ale \textbf{wyświetlana bez kodowania}:
+\begin{lstlisting}[style=php]
+// odczyt wpisow z bazy i wypisanie na strone:
+echo '<div class="body">' . $row["body"] . '</div>';  // brak kodowania -> XSS
+\end{lstlisting}
+Ładunek wpisany jako treść posta:
+\begin{lstlisting}[style=kod]
+<script>alert(1337)</script>
+\end{lstlisting}
+\textbf{Wynik:} skrypt zapisuje się w bazie i wykonuje u \textbf{każdego}, kto otworzy tablicę
+(trwały/stored XSS) --- np. kradzież ciasteczka sesji.
+\end{frame}
+
+\begin{frame}[fragile]{XSS --- \goodtag}
+\textbf{Kodowanie wyjścia} przy każdym wypisaniu danych od użytkownika:
+\begin{lstlisting}[style=php]
+echo '<div class="body">'
+   . htmlspecialchars($row["body"], ENT_QUOTES, "UTF-8")
+   . '</div>';
+\end{lstlisting}
+Dodatkowa warstwa --- nagłówek \textbf{Content-Security-Policy}:
+\begin{lstlisting}[style=kod]
+Content-Security-Policy: default-src 'self'; script-src 'self'
+\end{lstlisting}
+\begin{itemize}
+    \item \texttt{htmlspecialchars} zamienia \texttt{<script>} na nieszkodliwy tekst.
+    \item CSP ogranicza wykonywanie skryptów nawet przy przeoczeniu.
+\end{itemize}
+\end{frame}
+
+% ---------- UPLOAD / RCE ----------
+\begin{frame}[fragile]{Upload pliku $\rightarrow$ RCE --- \badtag}
+Załącznik zapisywany \textbf{bez żadnej walidacji} w katalogu serwowanym przez Apache:
+\begin{lstlisting}[style=php]
+$name = basename($_FILES["attachment"]["name"]);   // brak kontroli typu
+move_uploaded_file($_FILES["attachment"]["tmp_name"],
+                   __DIR__ . "/uploads/" . $name);  // plik .php sie wykona
+\end{lstlisting}
+\textbf{Atak:} wgranie \texttt{shell.php}, a następnie:
+\begin{lstlisting}[style=kod]
+GET /uploads/shell.php?cmd=id
+\end{lstlisting}
+\textbf{Wynik:} wykonywanie poleceń jako \texttt{www-data}, odczyt \texttt{config.php}
+(dane do bazy) i zrzut całej bazy z hasłami.
+\end{frame}
+
+\begin{frame}[fragile]{Upload pliku --- \goodtag}
+\begin{lstlisting}[style=php]
+$allowed = ["jpg", "png", "gif", "pdf"];
+$ext = strtolower(pathinfo($_FILES["attachment"]["name"], PATHINFO_EXTENSION));
+if (!in_array($ext, $allowed, true)) { http_response_code(400); exit; }
+
+$name = bin2hex(random_bytes(16)) . "." . $ext;      // losowa nazwa
+move_uploaded_file($_FILES["attachment"]["tmp_name"],
+                   STORAGE_DIR . "/" . $name);        // katalog POZA web-rootem
+\end{lstlisting}
+\begin{itemize}
+    \item \textbf{Biała lista} rozszerzeń + weryfikacja typu zawartości.
+    \item Zapis \textbf{poza web-rootem} i losowa nazwa.
+    \item W katalogu uploadów \textbf{wyłączone wykonywanie PHP} (\texttt{php\_admin\_flag engine off}).
+\end{itemize}
+\end{frame}
+
+% ---------- DOWODY (ZRZUTY) ----------
+\begin{frame}{Dowód: SQL Injection (echo zapytania)}
+    \centering
+    \includegraphics[width=0.92\linewidth]{sqli_query.png}
+
+    \scriptsize Formularz pokazuje wysłane zapytanie --- widać wstrzyknięty ładunek i reakcję bazy.
+\end{frame}
+
+\begin{frame}{Dowód: trwały XSS}
+    \centering
+    \includegraphics[width=0.75\linewidth]{xss_alert.png}
+
+    \scriptsize Zapisany \texttt{<script>} wykonuje się przy każdym otwarciu tablicy.
+\end{frame}
+
+\begin{frame}{Dowód: wgrany plik $\rightarrow$ wykonywanie poleceń}
+    \centering
+    \includegraphics[width=0.92\linewidth]{shell_rce.png}
+
+    \scriptsize Wgrany \texttt{shell.php} wykonuje polecenia na serwerze (\texttt{www-data}, listing katalogu aplikacji).
+\end{frame}
+
+\begin{frame}{Ocena skuteczności ochrony (przed/po)}
+    \small
+    \begin{table}
+        \centering
+        \begin{tabular}{p{2.6cm}p{4cm}p{4cm}}
+            \toprule
+            \textbf{Podatność} & \textcolor{CyberRed}{\textbf{Wariant podatny}} & \textcolor{CyberGreen}{\textbf{Wariant zabezpieczony}} \\
+            \midrule
+            SQL Injection & Obejście logowania, wyciek haseł i schematu & Ładunek traktowany jako tekst --- brak wyniku \\
+            XSS (trwały) & Skrypt wykonany u każdego gościa & Ładunek wyświetlony jako zwykły tekst \\
+            Upload $\rightarrow$ RCE & Wykonanie poleceń, zrzut bazy & Plik odrzucony; brak wykonania PHP \\
+            \bottomrule
+        \end{tabular}
+        \caption{Porównanie zachowania aplikacji przed i po wdrożeniu zabezpieczeń}
+    \end{table}
+    \footnotesize Na wariancie podatnym skrypt \texttt{test.sh} potwierdza wszystkie ataki (7/7).
+\end{frame}
+
+\begin{frame}{Uwaga: ,,php2shell'' to dwie różne rzeczy}
+    \begin{columns}[T]
+        \column{0.5\textwidth}
+        \textbf{Nasze demo (upload $\rightarrow$ webshell)}
+        \begin{itemize}
+            \item Błąd \textbf{aplikacji} (brak walidacji uploadu).
+            \item Działa na dowolnej wersji PHP.
+            \item Ochrona: walidacja + konfiguracja.
+        \end{itemize}
+        \column{0.5\textwidth}
+        \textbf{php2shell / CVE-2026-109618/9}
+        \begin{itemize}
+            \item Błąd \textbf{rdzenia PHP} (memory-safety, use-after-free po OOM).
+            \item Pre-auth, każda wersja od 5.4.
+            \item Ochrona: \textbf{aktualizacja PHP} (łatka 21.10.2026).
+        \end{itemize}
+    \end{columns}
+    \vspace{0.2cm}
+    \begin{alertblock}{Wniosek}
+        Bezpieczne kodowanie nie wystarczy wobec błędu w samym silniku --- dlatego
+        \textbf{łatanie} jest osobną, konieczną warstwą ochrony.
+    \end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Wnioski}
+\begin{frame}{Wnioski zespołu}
+    \begin{enumerate}
+        \item Wszystkie trzy podatności dało się \textbf{wykorzystać} i \textbf{zamknąć} tą samą metodą: traktuj dane użytkownika jako dane, nie jako kod.
+        \item Kluczowe mechanizmy: \textbf{parametryzacja} (SQLi), \textbf{kodowanie wyjścia} + CSP (XSS), \textbf{walidacja i izolacja uploadu} (RCE).
+        \item Hasła należy przechowywać jako \textbf{hash} --- ogranicza skutki ewentualnego wycieku.
+        \item \textbf{Obrona warstwowa}: kod + WAF + łatanie + minimalne uprawnienia; żaden pojedynczy mechanizm nie wystarcza.
+        \item Przed wdrożeniem produkcyjnym: przegląd kodu, testy bezpieczeństwa w CI, aktualne zależności.
+    \end{enumerate}
+\end{frame}
+
+% =====================================================================
+\section{Źródła}
+\begin{frame}{Bibliografia}
+    \small
+    \begin{thebibliography}{99}
+        \bibitem{nist} NIST, \emph{Cybersecurity Framework 2.0}, \url{https://www.nist.gov/cyberframework}.
+        \bibitem{owasp} OWASP, \emph{Cheat Sheet Series} (SQL Injection, XSS, File Upload Prevention), \url{https://cheatsheetseries.owasp.org/}.
+        \bibitem{php} PHP Manual, \emph{Prepared statements} oraz \emph{password\_hash}, \url{https://www.php.net/manual/}.
+        \bibitem{wiz} Wiz Research, \emph{php2shell: PHP RCE (CVE-2026-109618/109619)}, \url{https://www.wiz.io/blog/php2shell-php-rce}.
+        \bibitem{learn} Microsoft, \emph{Microsoft Learn}, \url{https://learn.microsoft.com/}.
+    \end{thebibliography}
+\end{frame}
+
+\begin{frame}{Pytania i dyskusja}
+    \centering
+    {\LARGE\color{CyberNavy} Pytania?}
+    \vspace{0.6cm}
+
+    {\large Zapraszamy do dyskusji.}
+\end{frame}
+
+\begin{frame}[plain]
+    \centering
+    {\Huge\bfseries\color{CyberBlue} Dziękujemy!}
+\end{frame}
+
+\end{document}

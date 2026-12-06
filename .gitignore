@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Pliki wgrane przez formularz w czasie działania apki (katalog zostaje pusty)
+src/uploads/*
+!src/uploads/.gitkeep
+
+# Artefakty budowania LaTeX-a (prezentacja)
+prezentacja/*.aux
+prezentacja/*.log
+prezentacja/*.nav
+prezentacja/*.out
+prezentacja/*.snm
+prezentacja/*.toc
+prezentacja/*.vrb
+prezentacja/*.fls
+prezentacja/*.fdb_latexmk
+prezentacja/*.synctex.gz
+prezentacja/main.pdf
