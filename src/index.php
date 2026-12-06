@@ -38,6 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $me && isset($_POST['delete_id'])) 
 include 'header.php';
 ?>
 <main>
+<form class="search" method="get" action="index.php">
+  <input name="q" value="<?= htmlspecialchars($_GET['q'] ?? '') ?>" placeholder="Szukaj na tablicy…" autocomplete="off">
+  <button class="btn" type="submit">Szukaj</button>
+</form>
+<?php $q = $_GET['q'] ?? ''; if ($q !== ''): ?>
+  <p class="search-info">Wyniki wyszukiwania dla: <?= $q ?></p>
+<?php endif; ?>
+
 <?php if ($me): ?>
   <form class="compose" method="post" enctype="multipart/form-data">
     <textarea name="body" placeholder="Co słychać, @<?= htmlspecialchars($me) ?>?"></textarea>
@@ -53,7 +61,17 @@ include 'header.php';
 <?php
 $res = null;
 try {
-    $res = $mysqli->query("SELECT id, author, body, attachment, created_at FROM posts ORDER BY id DESC");
+    if ($q !== '') {
+        // Filtr wyszukiwania — parametryzowany (sam filtr nie jest tu wektorem;
+        // wektorem jest echo zapytania wyżej, w nagłówku wyników).
+        $stmt = $mysqli->prepare("SELECT id, author, body, attachment, created_at FROM posts WHERE body LIKE ? ORDER BY id DESC");
+        $like = '%' . $q . '%';
+        $stmt->bind_param('s', $like);
+        $stmt->execute();
+        $res = $stmt->get_result();
+    } else {
+        $res = $mysqli->query("SELECT id, author, body, attachment, created_at FROM posts ORDER BY id DESC");
+    }
 } catch (mysqli_sql_exception $e) {
     echo '<div class="msg err">Błąd bazy: ' . htmlspecialchars($e->getMessage()) . '</div>';
 }

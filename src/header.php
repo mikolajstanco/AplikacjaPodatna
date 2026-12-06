@@ -20,3 +20,4 @@
   <?php endif; ?>
   </nav>
 </header>
+<div id="greet" class="greet" hidden></div>

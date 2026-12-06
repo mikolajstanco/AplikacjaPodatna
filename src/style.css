@@ -48,3 +48,8 @@ main{max-width:640px;margin:1.5rem auto;padding:0 1rem}
 .query-label{color:var(--muted);font-size:.85rem;margin:.6rem 0 .25rem}
 .query{white-space:pre-wrap;word-break:break-word;background:#f2f4f7;border:1px solid var(--border);border-radius:8px;padding:.6rem .7rem;font-size:.82rem;margin:0 0 .9rem}
 .auth .btn{width:100%}
+
+.search{display:flex;gap:.5rem;margin-bottom:1.1rem}
+.search input{flex:1;padding:.55rem .7rem;border:1px solid var(--border);border-radius:8px;font:inherit}
+.search-info{color:var(--muted);margin:0 0 1rem;font-size:.95rem}
+.greet{max-width:640px;margin:1rem auto 0;padding:.6rem .9rem;background:var(--chip);color:var(--accent);border-radius:10px;font-weight:600}
